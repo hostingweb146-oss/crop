@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ni hao LOLC — Mobile App Screenshot Testing &amp; Image Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=15" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-avatar" src="profilecat.jpg" alt="Ni hao LOLC profile cat" />
+        <div>
+          <h1>Ni hao LOLC</h1>
+          <span class="brand-sub">Local Mobile Screenshot Testing &amp; Analysis</span>
+        </div>
+      </div>
+
+      <div class="topbar-meta" id="activeImageMeta">
+        <span class="meta-pill">No screenshot loaded</span>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="privacy-badge" title="All image processing stays in your browser">Local Only</span>
+        <button class="btn btn-secondary" id="togglePanelsBtn" aria-expanded="true" title="Hide the side panels to expand the workspace">
+          Hide Panels
+        </button>
+        <button class="btn btn-secondary" id="helpBtn" aria-controls="helpModal" aria-expanded="false">
+          Help
+        </button>
+        <button class="btn btn-secondary save-folder-btn" id="chooseExportFolderBtn" title="Choose D:\Picture LOLC for image exports">
+          <span aria-hidden="true">📁</span>
+          <span class="save-folder-label" id="exportFolderLabel">Save Folder</span>
+        </button>
+        <button class="btn btn-secondary" id="exportAnnotatedBtn" title="Save the current Editor annotation or all loaded Compare photos as separate PNGs">
+          Export PNG
+        </button>
+        <button class="btn btn-secondary" id="export4kBtn" title="Save the active Editor screenshot or all loaded Compare photos as 4K PNGs">
+          Export 4K
+        </button>
+        <button class="btn btn-icon" id="themeToggleBtn" title="Toggle Dark / Light Theme">
+          <span id="themeIcon">☀️</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="main-layout">
+      <!-- Left Sidebar -->
+      <aside class="sidebar">
+        <nav class="nav-menu">
+          <button class="nav-item active" data-view="editor" aria-current="page">
+            <span class="nav-icon" aria-hidden="true">✏️</span>
+            <span>Editor &amp; Annotate</span>
+          </button>
+          <button class="nav-item" data-view="crop">
+            <span class="nav-icon" aria-hidden="true">✂️</span>
+            <span>Smart Crop Zone</span>
+          </button>
+          <button class="nav-item" data-view="compare">
+            <span class="nav-icon" aria-hidden="true">⚖️</span>
+            <span>Compare UI</span>
+          </button>
+          <button class="nav-item" data-view="report">
+            <span class="nav-icon" aria-hidden="true">📋</span>
+            <span>QA Report</span>
+            <span class="badge" id="bugCountBadge">0</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-section">
+          <div class="section-header">
+            <h3>Screenshots</h3>
+            <button class="btn-link" id="clearAllImagesBtn">Clear</button>
+          </div>
+
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,video/*,.mov" multiple hidden />
+            <div class="dropzone-icon">📱</div>
+            <p><strong>Drop screenshots or videos</strong>, paste an image, or click to browse</p>
+            <small>PNG, JPG, WEBP, MOV, MP4, WEBM</small>
+          </div>
+
+          <div class="screenshot-list" id="screenshotList">
+            <div class="empty-hint">No screenshots uploaded yet.</div>
+          </div>
+        </div>
+
+        <div class="sidebar-section meta-card" id="sidebarMetaCard" hidden>
+          <div class="section-card-header">
+            <h3>File Details</h3>
+            <button type="button" class="section-toggle-btn" aria-controls="metaDetailsContent" aria-expanded="true" title="Hide File Details">Hide</button>
+          </div>
+          <div class="collapsible-panel-content" id="metaDetailsContent">
+            <div class="collapsible-panel-inner">
+              <div class="meta-grid">
+                <span>Dimensions</span><strong id="metaDimensions">—</strong>
+                <span>File Size</span><strong id="metaSize">—</strong>
+                <span>Format</span><strong id="metaFormat">—</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <section class="sidebar-video-card" aria-label="Cat video poster">
+          <div class="sidebar-video-header">
+            <h3 class="khmer-video-title" lang="km">គុនខ្មែរ</h3>
+            <span>cat.mov</span>
+            <button class="btn-link" id="toggleSidebarVideoBtn" aria-controls="sidebarVideo" aria-expanded="true" title="Hide the video">Hide</button>
+          </div>
+          <video class="sidebar-video" id="sidebarVideo" autoplay muted loop controls playsinline preload="metadata" poster="profilecat.jpg" aria-label="Play cat.mov video">
+            <source src="cat.mov" type="video/mp4" />
+            Your browser cannot play this video.
+          </video>
+        </section>
+      </aside>
+
+      <!-- Workspace Area -->
+      <main class="workspace">
+        <!-- VIEW 1 & 2: EDITOR + SMART CROP -->
+        <section class="view active" id="view-editor">
+          <!-- Editing Toolbar -->
+          <div class="toolbar">
+            <div class="tool-group">
+              <button class="tool-btn active" data-tool="select" title="Select, move, or resize annotations (V)">🖱️ Select / Move</button>
+              <button class="tool-btn" data-tool="pan" title="Pan the canvas with left-drag">✋ Pan</button>
+              <button class="tool-btn" data-tool="rect" title="Draw Rectangle">▭ Rect</button>
+              <button class="tool-btn" data-tool="circle" title="Draw Circle">◯ Circle</button>
+              <button class="tool-btn" data-tool="arrow" title="Draw Arrow">↗ Arrow</button>
+              <button class="tool-btn" data-tool="highlight" title="Highlight Bug Area">🟥 Bug Box</button>
+              <button class="tool-btn" data-tool="mask" title="Cover an area with a solid color">▰ Mask</button>
+              <button class="tool-btn" data-tool="marker" title="Add Numbered Marker">① Marker</button>
+              <button class="tool-btn" data-tool="text" title="Add Text">T Text</button>
+            </div>
+
+            <div class="mask-color-panel" id="maskColorPanel" role="group" aria-label="Mask color options" hidden>
+              <span>Mask color</span>
+              <button type="button" class="mask-color-swatch" data-mask-color="#111827" aria-label="Dark gray mask" title="Dark gray"></button>
+              <button type="button" class="mask-color-swatch" data-mask-color="#000000" aria-label="Black mask" title="Black"></button>
+              <button type="button" class="mask-color-swatch" data-mask-color="#ffffff" aria-label="White mask" title="White"></button>
+              <button type="button" class="mask-color-swatch" data-mask-color="#6b7280" aria-label="Gray mask" title="Gray"></button>
+              <button type="button" class="mask-color-swatch" data-mask-color="#ef4444" aria-label="Red mask" title="Red"></button>
+              <button type="button" class="mask-color-swatch" data-mask-color="#2563eb" aria-label="Blue mask" title="Blue"></button>
+              <button type="button" class="mask-color-swatch" data-mask-color="#f59e0b" aria-label="Yellow mask" title="Yellow"></button>
+            </div>
+
+            <div class="tool-divider"></div>
+
+            <div class="tool-group">
+              <label class="color-picker-wrap" title="Annotation Color">
+                <input type="color" id="strokeColor" value="#ef4444" />
+              </label>
+              <select id="strokeWidth" title="Stroke / Font Size">
+                <option value="2">Thin</option>
+                <option value="4" selected>Medium</option>
+                <option value="7">Thick</option>
+                <option value="10">Heavy</option>
+              </select>
+            </div>
+
+            <div class="tool-divider"></div>
+
+            <div class="tool-group">
+              <button class="tool-btn" id="zoomOutBtn" title="Zoom Out (Ctrl+- or Ctrl+Scroll)">➖</button>
+              <span class="zoom-label" id="zoomLabel">100%</span>
+              <button class="tool-btn" id="zoomInBtn" title="Zoom In (Ctrl++ or Ctrl+Scroll)">➕</button>
+              <button class="tool-btn" id="zoomFitBtn" title="Fit to Screen">Fit</button>
+            </div>
+
+            <div class="tool-divider"></div>
+
+            <div class="tool-group">
+              <button class="tool-btn" id="rotateLeftBtn" title="Rotate Left 90°">↺</button>
+              <button class="tool-btn" id="rotateRightBtn" title="Rotate Right 90°">↻</button>
+              <button class="tool-btn" id="undoBtn" title="Undo (Ctrl+Z)">↶ Undo</button>
+              <button class="tool-btn" id="redoBtn" title="Redo (Ctrl+Y)">↷ Redo</button>
+              <button class="tool-btn danger" id="resetImageBtn" title="Reset Image & Annotations">⟲ Reset</button>
+            </div>
+          </div>
+
+          <!-- Smart Crop Sub-bar (shown in Crop view) -->
+          <div class="crop-bar" id="cropBar" hidden>
+            <div class="crop-title">
+              <span class="crop-title-icon" aria-hidden="true">✂</span>
+              <span class="crop-title-copy"><strong>Smart Crop</strong><small>Choose an area preset</small></span>
+            </div>
+            <div class="crop-presets">
+              <button type="button" class="preset-btn active" data-preset="full" aria-pressed="true" title="Crop the full screenshot"><span class="preset-icon" aria-hidden="true">▣</span>Full Screen</button>
+              <button type="button" class="preset-btn" data-preset="header" aria-pressed="false" title="Crop the top header"><span class="preset-icon" aria-hidden="true">▬</span>Header</button>
+              <button type="button" class="preset-btn" data-preset="navbar" aria-pressed="false" title="Crop the bottom navigation bar"><span class="preset-icon" aria-hidden="true">☰</span>Navigation Bar</button>
+              <button type="button" class="preset-btn" data-preset="button" aria-pressed="false" title="Crop a button area"><span class="preset-icon" aria-hidden="true">▭</span>Button</button>
+              <button type="button" class="preset-btn" data-preset="input" aria-pressed="false" title="Crop an input field"><span class="preset-icon" aria-hidden="true">▤</span>Input Field</button>
+              <button type="button" class="preset-btn" data-preset="popup" aria-pressed="false" title="Crop a popup area"><span class="preset-icon" aria-hidden="true">▢</span>Popup</button>
+              <button type="button" class="preset-btn" data-preset="transaction" aria-pressed="false" title="Crop transaction details"><span class="preset-icon" aria-hidden="true">▤</span>Transaction Details</button>
+              <button type="button" class="preset-btn" data-preset="custom" aria-pressed="false" title="Draw a custom crop area"><span class="preset-icon" aria-hidden="true">✎</span>Custom Area</button>
+            </div>
+            <div class="crop-actions">
+              <span class="crop-dims" id="cropDimsLabel" role="status" aria-live="polite">Choose a screenshot</span>
+              <button type="button" class="btn btn-secondary" id="openCropInEditorBtn" disabled>Open in Editor</button>
+              <button type="button" class="btn btn-primary" id="downloadCropBtn" disabled>Download Crop</button>
+            </div>
+          </div>
+
+          <!-- Editor Body: Canvas + Right Inspector -->
+          <div class="editor-body">
+            <div class="canvas-stage" id="canvasStage">
+              <div class="empty-stage" id="emptyStage">
+                <div class="empty-stage-card">
+                  <span class="empty-stage-kicker">MOBILE QA WORKSPACE</span>
+                  <div class="empty-stage-icon" aria-hidden="true">🖼️</div>
+                  <h2>Start with a screenshot</h2>
+                  <p>Drop an image or video, paste a screenshot, or choose a file. You can capture a video frame and annotate it here.</p>
+                  <button class="btn btn-primary" id="stageUploadBtn">Upload Screenshot</button>
+                  <div class="empty-stage-formats" aria-label="Supported formats">
+                    <span>PNG</span><span>JPG</span><span>WEBP</span><span>MOV</span><span>MP4</span>
+                  </div>
+                  <span class="empty-stage-tip">Quick tip: paste with <kbd>Ctrl</kbd> + <kbd>V</kbd></span>
+                </div>
+              </div>
+
+              <div class="canvas-wrapper" id="canvasWrapper" hidden>
+                <canvas id="mainCanvas"></canvas>
+                <div class="alignment-guide-overlay" id="alignmentGuideOverlay" hidden aria-hidden="true">
+                  <div class="alignment-guide-frame" id="alignmentGuideFrame">
+                    <span class="alignment-guide-line horizontal" aria-hidden="true"></span>
+                    <span class="alignment-guide-line vertical" aria-hidden="true"></span>
+                    <span class="alignment-guide-label" id="alignmentGuideLabel" role="status" aria-live="polite"></span>
+                  </div>
+                </div>
+                <!-- Interactive Crop Selection Box -->
+                <div class="crop-box" id="cropBox" hidden>
+                  <div class="crop-handle nw" data-handle="nw"></div>
+                  <div class="crop-handle n" data-handle="n"></div>
+                  <div class="crop-handle ne" data-handle="ne"></div>
+                  <div class="crop-handle e" data-handle="e"></div>
+                  <div class="crop-handle se" data-handle="se"></div>
+                  <div class="crop-handle s" data-handle="s"></div>
+                  <div class="crop-handle sw" data-handle="sw"></div>
+                  <div class="crop-handle w" data-handle="w"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Inspector Panel -->
+            <aside class="inspector">
+              <div class="inspector-tabs">
+                <button class="insp-tab active" data-panel="adjust">Adjustments</button>
+                <button class="insp-tab" data-panel="bug">QA Bug Log</button>
+              </div>
+
+              <!-- Image Adjustments Panel -->
+              <div class="insp-panel active" id="panel-adjust">
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="brightnessSlider">Brightness</label>
+                    <span id="brightnessVal">100%</span>
+                  </div>
+                  <input type="range" id="brightnessSlider" min="20" max="200" value="100" />
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="contrastSlider">Contrast</label>
+                    <span id="contrastVal">100%</span>
+                  </div>
+                  <input type="range" id="contrastSlider" min="20" max="200" value="100" />
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="straightenSlider">Straighten</label>
+                    <span id="straightenVal">0.0°</span>
+                  </div>
+                  <input type="range" id="straightenSlider" min="-45" max="45" step="0.1" value="0" title="Rotate the image slightly to level it" />
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="verticalSlider">Vertical</label>
+                    <span id="verticalVal">0.0°</span>
+                  </div>
+                  <input type="range" id="verticalSlider" min="-15" max="15" step="0.1" value="0" title="Correct the tilt of vertical lines" />
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="horizontalSlider">Horizontal</label>
+                    <span id="horizontalVal">0.0°</span>
+                  </div>
+                  <input type="range" id="horizontalSlider" min="-15" max="15" step="0.1" value="0" title="Correct the tilt of horizontal lines" />
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="sharpnessSlider">Sharpness</label>
+                    <span id="sharpnessVal">0%</span>
+                  </div>
+                  <input type="range" id="sharpnessSlider" min="0" max="100" value="0" />
+                </div>
+
+                <button class="btn btn-secondary full-width" id="resetFiltersBtn">Reset Adjustments</button>
+
+                <hr class="divider" />
+
+                <div class="info-box">
+                  <div class="section-card-header">
+                    <h4>Quick Tips</h4>
+                    <button type="button" class="section-toggle-btn" aria-controls="quickTipsContent" aria-expanded="true" title="Hide Quick Tips">Hide</button>
+                  </div>
+                  <div class="collapsible-panel-content" id="quickTipsContent">
+                    <div class="collapsible-panel-inner">
+                      <ul>
+                        <li>Use <strong>Bug Box</strong> to highlight UI defects cleanly.</li>
+                        <li>Use the <strong>Straighten</strong>, <strong>Vertical</strong>, and <strong>Horizontal</strong> sliders to level an image.</li>
+                        <li>Use <strong>Mask</strong> and its color panel to cover sensitive details before exporting.</li>
+                        <li>Use <strong>Marker</strong> to place auto-numbered callouts (1, 2, 3...).</li>
+                        <li>Use <strong>Select / Move</strong> to drag or resize annotations. Choose <strong>Pan</strong> to left-drag the screenshot anywhere.</li>
+                        <li>Double-click text to edit it; press Delete to remove an annotation.</li>
+                        <li>Use <strong>Ctrl+Z</strong> to undo and <strong>Ctrl+Y</strong> to redo.</li>
+                        <li>Use <strong>Ctrl+Scroll</strong>, <strong>Ctrl++</strong>, or <strong>Ctrl+-</strong> to zoom the screenshot.</li>
+                        <li>Switch to <strong>QA Bug Log</strong> tab to attach this annotated screenshot to a bug report.</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- QA Bug Annotation Panel -->
+              <div class="insp-panel" id="panel-bug">
+                <form id="bugForm" class="bug-form">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="bugId">Bug ID</label>
+                      <input type="text" id="bugId" required placeholder="BUG-001" />
+                    </div>
+                    <div class="form-group">
+                      <label for="bugPlatform">Platform</label>
+                      <select id="bugPlatform">
+                        <option value="Android">Android</option>
+                        <option value="iOS">iOS</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="bugTitle">Bug Title *</label>
+                    <input type="text" id="bugTitle" required placeholder="e.g., Transfer button misaligned" />
+                  </div>
+
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="bugSeverity">Severity</label>
+                      <select id="bugSeverity">
+                        <option value="Critical">Critical</option>
+                        <option value="High" selected>High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="bugStatus">Status</label>
+                      <select id="bugStatus">
+                        <option value="Open" selected>Open</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Retest">Retest</option>
+                        <option value="Resolved">Resolved</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="bugScreen">Screen Name</label>
+                    <input type="text" id="bugScreen" placeholder="e.g., Fund Transfer / Home" />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="bugExpected">Expected Result *</label>
+                    <textarea id="bugExpected" rows="2" required placeholder="What should happen..."></textarea>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="bugActual">Actual Result *</label>
+                    <textarea id="bugActual" rows="2" required placeholder="What actually happened..."></textarea>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="bugDescription">Bug Description</label>
+                    <textarea id="bugDescription" rows="2" placeholder="Steps to reproduce or notes..."></textarea>
+                  </div>
+
+                  <button type="submit" class="btn btn-primary full-width">
+                    Save Bug with Screenshot
+                  </button>
+                </form>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- VIEW 3: SCREENSHOT COMPARISON -->
+        <section class="view" id="view-compare">
+          <div class="compare-header">
+            <div class="compare-heading">
+              <span class="compare-heading-icon" aria-hidden="true">⚖️</span>
+              <div>
+                <h2>Compare screenshots</h2>
+                <p>Compare up to four screenshots in a side-by-side grid.</p>
+              </div>
+              <div class="compare-view-actions">
+                <div class="compare-zoom-controls" aria-label="Comparison zoom">
+                  <button type="button" class="btn btn-ghost" id="compareZoomOutBtn" title="Zoom out">➖</button>
+                  <button type="button" class="btn btn-ghost" id="compareZoomFitBtn" title="Reset zoom">Fit</button>
+                  <span id="compareZoomLabel">100%</span>
+                  <button type="button" class="btn btn-ghost" id="compareZoomInBtn" title="Zoom in">➕</button>
+                </div>
+                <button type="button" class="btn btn-ghost" id="compareFullscreenBtn" title="View Compare UI full screen">⛶ Full screen</button>
+                <button type="button" class="btn btn-ghost compare-controls-toggle" id="toggleCompareControlsBtn" aria-controls="compareToolsPanel" aria-expanded="true">Hide controls</button>
+              </div>
+            </div>
+
+            <div class="compare-tools-panel" id="compareToolsPanel">
+              <div class="compare-tools-inner">
+                <div class="compare-source-grid">
+                  <article class="compare-slot" id="compareSlotA" aria-labelledby="compareTitleA">
+                    <div class="compare-slot-heading">
+                      <span class="compare-slot-key">A</span>
+                      <div class="compare-slot-copy">
+                        <h3 id="compareTitleA">Baseline</h3>
+                        <span>Reference screenshot</span>
+                      </div>
+                      <span class="compare-slot-status" id="compareStatusA" role="status">Waiting for image</span>
+                    </div>
+                    <div class="compare-slot-controls">
+                      <label class="btn btn-secondary compare-upload-btn" for="compareInputA">
+                        <span aria-hidden="true">＋</span> Upload image
+                        <input type="file" id="compareInputA" accept="image/png,image/jpeg,image/webp" hidden />
+                      </label>
+                      <select id="compareSelectA" aria-label="Choose an uploaded screenshot as the baseline">
+                        <option value="">Choose uploaded image</option>
+                      </select>
+                      <button type="button" class="btn btn-ghost compare-clear-btn" id="compareClearA" disabled>Clear</button>
+                    </div>
+                        <p class="compare-paste-hint"><kbd>Ctrl</kbd> + <kbd>V</kbd> or drop an image here</p>
+                    <p class="compare-file-info" id="compareInfoA">No baseline selected</p>
+                  </article>
+
+                  <button type="button" class="btn btn-ghost compare-swap-btn" id="compareSwapBtn" title="Swap baseline and target" aria-label="Swap baseline and target" disabled>⇄</button>
+
+                  <article class="compare-slot" id="compareSlotB" aria-labelledby="compareTitleB">
+                    <div class="compare-slot-heading">
+                      <span class="compare-slot-key target">B</span>
+                      <div class="compare-slot-copy">
+                        <h3 id="compareTitleB">Target</h3>
+                        <span>Screenshot to check</span>
+                      </div>
+                      <span class="compare-slot-status" id="compareStatusB" role="status">Waiting for image</span>
+                    </div>
+                    <div class="compare-slot-controls">
+                      <label class="btn btn-secondary compare-upload-btn" for="compareInputB">
+                        <span aria-hidden="true">＋</span> Upload image
+                        <input type="file" id="compareInputB" accept="image/png,image/jpeg,image/webp" hidden />
+                      </label>
+                      <select id="compareSelectB" aria-label="Choose an uploaded screenshot as the target">
+                        <option value="">Choose uploaded image</option>
+                      </select>
+                      <button type="button" class="btn btn-ghost compare-clear-btn" id="compareClearB" disabled>Clear</button>
+                    </div>
+                        <p class="compare-paste-hint"><kbd>Ctrl</kbd> + <kbd>V</kbd> or drop an image here</p>
+                    <p class="compare-file-info" id="compareInfoB">No target selected</p>
+                  </article>
+
+                  <article class="compare-slot" id="compareSlotC" aria-labelledby="compareTitleC">
+                    <div class="compare-slot-heading">
+                      <span class="compare-slot-key">C</span>
+                      <div class="compare-slot-copy">
+                        <h3 id="compareTitleC">Photo C</h3>
+                        <span>Additional screenshot</span>
+                      </div>
+                      <span class="compare-slot-status" id="compareStatusC" role="status">Waiting for image</span>
+                    </div>
+                    <div class="compare-slot-controls">
+                      <label class="btn btn-secondary compare-upload-btn" for="compareInputC">
+                        <span aria-hidden="true">＋</span> Upload image
+                        <input type="file" id="compareInputC" accept="image/png,image/jpeg,image/webp" hidden />
+                      </label>
+                      <select id="compareSelectC" aria-label="Choose an uploaded screenshot for photo C">
+                        <option value="">Choose uploaded image</option>
+                      </select>
+                      <button type="button" class="btn btn-ghost compare-clear-btn" id="compareClearC" disabled>Clear</button>
+                    </div>
+                    <p class="compare-paste-hint"><kbd>Ctrl</kbd> + <kbd>V</kbd> or drop an image here</p>
+                    <p class="compare-file-info" id="compareInfoC">No photo selected</p>
+                  </article>
+
+                  <article class="compare-slot" id="compareSlotD" aria-labelledby="compareTitleD">
+                    <div class="compare-slot-heading">
+                      <span class="compare-slot-key target">D</span>
+                      <div class="compare-slot-copy">
+                        <h3 id="compareTitleD">Photo D</h3>
+                        <span>Additional screenshot</span>
+                      </div>
+                      <span class="compare-slot-status" id="compareStatusD" role="status">Waiting for image</span>
+                    </div>
+                    <div class="compare-slot-controls">
+                      <label class="btn btn-secondary compare-upload-btn" for="compareInputD">
+                        <span aria-hidden="true">＋</span> Upload image
+                        <input type="file" id="compareInputD" accept="image/png,image/jpeg,image/webp" hidden />
+                      </label>
+                      <select id="compareSelectD" aria-label="Choose an uploaded screenshot for photo D">
+                        <option value="">Choose uploaded image</option>
+                      </select>
+                      <button type="button" class="btn btn-ghost compare-clear-btn" id="compareClearD" disabled>Clear</button>
+                    </div>
+                    <p class="compare-paste-hint"><kbd>Ctrl</kbd> + <kbd>V</kbd> or drop an image here</p>
+                    <p class="compare-file-info" id="compareInfoD">No photo selected</p>
+                  </article>
+                </div>
+
+                <div class="compare-modebar">
+                  <div class="compare-mode-copy">
+                    <strong>View mode</strong>
+                    <span>Two-photo tools use A/B; three or four photos use the grid</span>
+                  </div>
+                  <div class="compare-modes" role="group" aria-label="Screenshot comparison view mode">
+                    <button type="button" class="mode-btn active" data-mode="side-by-side" aria-pressed="true"><span aria-hidden="true">▥</span> Side by side</button>
+                    <button type="button" class="mode-btn" data-mode="grid" aria-pressed="false" hidden><span aria-hidden="true">▦</span> 3/4 photo grid</button>
+                    <button type="button" class="mode-btn" data-mode="slider" aria-pressed="false"><span aria-hidden="true">⇄</span> Split slider</button>
+                    <button type="button" class="mode-btn" data-mode="overlay" aria-pressed="false"><span aria-hidden="true">◐</span> Overlay</button>
+                    <button type="button" class="mode-btn" data-mode="diff" aria-pressed="false"><span aria-hidden="true">✦</span> Visual diff</button>
+                    <button type="button" class="mode-btn" data-mode="smart" aria-pressed="false"><span aria-hidden="true">✧</span> Smart compare</button>
+                  </div>
+                </div>
+
+                <div class="compare-controls" id="compareControls" hidden>
+                  <div id="overlayControl" hidden>
+                    <div class="compare-control-copy">
+                      <label for="overlayOpacity">Target opacity <strong id="overlayOpacityVal">50%</strong></label>
+                      <span>Blend the target over the baseline</span>
+                    </div>
+                    <input type="range" id="overlayOpacity" min="0" max="100" value="50" />
+                  </div>
+                  <div id="diffControl" hidden>
+                    <div class="compare-control-copy">
+                      <label for="diffThreshold">Sensitivity <strong id="diffThresholdVal">25</strong></label>
+                      <span>Ignore small color variations</span>
+                    </div>
+                    <input type="range" id="diffThreshold" min="5" max="100" value="25" />
+                    <output class="diff-stat" id="diffStatBadge" aria-live="polite">Difference: 0.00%</output>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="compare-annotation-toolbar" role="toolbar" aria-label="Annotate comparison result">
+              <button type="button" class="btn btn-secondary" id="compareAnnotateToggle" aria-pressed="false" disabled>✏️ Annotate result</button>
+              <label class="compare-annotation-option">Tool
+                <select id="compareAnnotationTool" aria-label="Annotation tool">
+                  <option value="select">Select / Move</option>
+                  <option value="pen">Free draw</option>
+                  <option value="rect">Rectangle</option>
+                  <option value="arrow">Arrow</option>
+                  <option value="text">Text note</option>
+                </select>
+              </label>
+              <label class="compare-annotation-option">Mark color
+                <input type="color" id="compareAnnotationColor" value="#ef4444" aria-label="Annotation color" />
+              </label>
+              <label class="compare-annotation-option">Width
+                <select id="compareAnnotationWidth" aria-label="Annotation line width">
+                  <option value="2">Thin</option>
+                  <option value="4" selected>Medium</option>
+                  <option value="7">Thick</option>
+                </select>
+              </label>
+              <label class="compare-annotation-option compare-object-size-option">Size
+                <input type="range" id="compareAnnotationSize" min="50" max="200" step="10" value="100" aria-label="Selected mark size" title="Use Alt + Up/Down to resize the selected mark or text" disabled />
+                <output id="compareAnnotationSizeValue">100%</output>
+              </label>
+              <label class="compare-annotation-option compare-text-size-option">Text size
+                <input type="range" id="compareTextSize" min="10" max="56" step="1" value="18" aria-label="Text size" />
+                <output id="compareTextSizeValue">18px</output>
+              </label>
+              <label class="compare-annotation-option">Text color
+                <input type="color" id="compareTextColor" value="#ffffff" aria-label="Text color" />
+              </label>
+              <label class="compare-annotation-option">Weight
+                <select id="compareTextWeight" aria-label="Text weight">
+                  <option value="400">Regular</option>
+                  <option value="700" selected>Bold</option>
+                </select>
+              </label>
+              <label class="compare-annotation-option compare-text-background-option">
+                <input type="checkbox" id="compareTextBackground" checked />
+                Background
+              </label>
+              <button type="button" class="btn btn-ghost" id="compareEditTextBtn" disabled>Edit text</button>
+              <button type="button" class="btn btn-ghost" id="compareAnnotationUndo" disabled>Undo</button>
+              <button type="button" class="btn btn-ghost" id="compareAnnotationRedo" disabled>Redo</button>
+              <button type="button" class="btn btn-ghost" id="compareAnnotationClear" disabled>Clear marks</button>
+              <button type="button" class="btn btn-primary" id="compareAnnotationExport" title="Download the marked comparison as a 4K PNG" disabled>Download marked view (4K)</button>
+              <span class="compare-annotation-hint" id="compareAnnotationHint">Load at least two screenshots to annotate the visible result.</span>
+            </div>
+          </div>
+
+          <div class="compare-stage" id="compareStage">
+            <div class="compare-empty" id="compareEmpty" aria-live="polite">
+              <span class="compare-empty-icon" aria-hidden="true">▧</span>
+              <h2>Ready when you are</h2>
+              <p id="compareEmptyHint">Add a baseline and target screenshot above to start your comparison.</p>
+              <div class="compare-empty-steps" aria-hidden="true"><span>A · Baseline</span><span class="compare-step-arrow">→</span><span>B · Target</span></div>
+            </div>
+
+            <!-- Side by Side -->
+            <div class="compare-side-by-side" id="modeSideBySide" aria-label="Screenshots side by side" hidden>
+              <div class="compare-pane">
+                <div class="pane-label"><span>Baseline (A)</span><span class="pane-resolution" id="sideResolutionA"></span></div>
+                <img id="sideImgA" alt="Baseline Screenshot" />
+              </div>
+              <div class="compare-pane">
+                <div class="pane-label"><span>Target (B)</span><span class="pane-resolution" id="sideResolutionB"></span></div>
+                <img id="sideImgB" alt="Target Screenshot" />
+              </div>
+            </div>
+            <div class="compare-multi-grid" id="modeGrid" aria-label="Three or four screenshots" hidden>
+              <div class="compare-pane" id="gridPaneA" hidden>
+                <div class="pane-label"><span>Photo A</span><span class="pane-resolution" id="gridResolutionA"></span></div>
+                <img id="gridImgA" alt="Photo A" />
+              </div>
+              <div class="compare-pane" id="gridPaneB" hidden>
+                <div class="pane-label"><span>Photo B</span><span class="pane-resolution" id="gridResolutionB"></span></div>
+                <img id="gridImgB" alt="Photo B" />
+              </div>
+              <div class="compare-pane" id="gridPaneC" hidden>
+                <div class="pane-label"><span>Photo C</span><span class="pane-resolution" id="gridResolutionC"></span></div>
+                <img id="gridImgC" alt="Photo C" />
+              </div>
+              <div class="compare-pane" id="gridPaneD" hidden>
+                <div class="pane-label"><span>Photo D</span><span class="pane-resolution" id="gridResolutionD"></span></div>
+                <img id="gridImgD" alt="Photo D" />
+              </div>
+            </div>
+
+            <!-- Split Slider -->
+            <div class="compare-slider-wrap" id="modeSlider" hidden>
+              <div class="slider-container" id="sliderContainer">
+                <img id="sliderImgA" class="slider-img-base" alt="Baseline" />
+                <div class="slider-clip" id="sliderClip">
+                  <img id="sliderImgB" class="slider-img-top" alt="Target" />
+                </div>
+                <div class="slider-divider" id="sliderDivider">
+                  <div class="slider-knob" aria-hidden="true">⇄</div>
+                </div>
+              </div>
+              <label class="split-range-label" for="splitRange"><span>Reveal target (B)</span><span id="splitRangeVal">50%</span></label>
+              <input type="range" id="splitRange" min="0" max="100" value="50" class="split-range-input" aria-label="Reveal target screenshot" />
+            </div>
+
+            <!-- Overlay -->
+            <div class="compare-overlay-wrap" id="modeOverlay" hidden>
+              <div class="overlay-container">
+                <img id="overlayImgA" alt="Baseline" />
+                <img id="overlayImgB" class="overlay-top" alt="Target" />
+              </div>
+            </div>
+
+            <!-- Visual Diff -->
+            <div class="compare-diff-wrap" id="modeDiff" hidden>
+              <canvas id="diffCanvas"></canvas>
+              <div class="smart-compare-summary" id="smartCompareSummary" hidden>
+                <div class="smart-summary-heading">
+                  <span class="smart-summary-icon" aria-hidden="true">✧</span>
+                  <div>
+                    <strong>Smart comparison</strong>
+                    <span id="smartSummaryStatus">Analyzing screenshots...</span>
+                  </div>
+                </div>
+                <div class="smart-summary-grid">
+                  <div><span>Difference</span><strong id="smartDiffPercent">—</strong></div>
+                  <div><span>Dimensions</span><strong id="smartDimensionStatus">—</strong></div>
+                  <div><span>Changed area</span><strong id="smartChangedArea">—</strong></div>
+                </div>
+              </div>
+            </div>
+            <canvas class="compare-annotation-canvas" id="compareAnnotationCanvas" tabindex="0" aria-label="Comparison annotations"></canvas>
+          </div>
+
+          <div class="modal-backdrop" id="compareTextModal" hidden>
+            <section class="modal compare-text-modal" role="dialog" aria-modal="true" aria-labelledby="compareTextModalTitle">
+              <div class="help-header">
+                <div>
+                  <h3 id="compareTextModalTitle">Add comparison text</h3>
+                  <p>Write and style a note directly on the comparison.</p>
+                </div>
+                <button type="button" class="btn btn-icon" id="closeCompareTextBtn" aria-label="Close text editor">✕</button>
+              </div>
+              <label class="compare-text-modal-field">Text
+                <input type="text" id="compareTextModalInput" placeholder="Type a note..." />
+              </label>
+              <div class="compare-text-modal-options">
+                <label class="compare-text-modal-field">Size
+                  <div class="compare-text-modal-size">
+                    <input type="range" id="compareTextModalSize" min="10" max="56" step="1" value="18" />
+                    <output id="compareTextModalSizeValue">18px</output>
+                  </div>
+                </label>
+                <label class="compare-text-modal-field">Text color
+                  <input type="color" id="compareTextModalColor" value="#ffffff" />
+                </label>
+                <label class="compare-text-modal-field">Weight
+                  <select id="compareTextModalWeight">
+                    <option value="400">Regular</option>
+                    <option value="700" selected>Bold</option>
+                  </select>
+                </label>
+              </div>
+              <label class="text-background-option"><input type="checkbox" id="compareTextModalBackground" checked /> Add colored background behind text</label>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" id="cancelCompareTextBtn">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveCompareTextBtn">Add text</button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- VIEW 4: QA REPORT -->
+        <section class="view" id="view-report">
+          <div class="report-header">
+            <div class="report-heading-copy">
+              <span class="report-eyebrow">QUALITY OVERVIEW</span>
+              <h2>QA Bug &amp; Testing Report</h2>
+              <p class="muted">Track release risk, focus on open defects, and share a clear test summary.</p>
+            </div>
+            <div class="report-actions">
+              <button class="btn btn-secondary" id="exportJsonBtn">Export JSON</button>
+              <button class="btn btn-primary" id="exportPdfBtn">Export PDF Report</button>
+              <button class="btn btn-danger-ghost" id="clearAllBugsBtn">Clear Bugs</button>
+            </div>
+          </div>
+
+          <div class="summary-cards" id="reportSummary">
+            <div class="stat-card">
+              <span>Total Bugs</span>
+              <strong id="statTotal">0</strong>
+            </div>
+            <div class="stat-card critical">
+              <span>Open blockers</span>
+              <strong id="statHigh">0</strong>
+            </div>
+            <div class="stat-card">
+              <span>In progress</span>
+              <strong id="statProgress">0</strong>
+            </div>
+            <div class="stat-card resolved">
+              <span>Resolved</span>
+              <strong id="statResolved">0</strong>
+            </div>
+          </div>
+
+          <section class="smart-report-card" aria-labelledby="smartReportTitle">
+            <div class="smart-report-mark" aria-hidden="true">✦</div>
+            <div class="smart-report-main">
+              <div class="smart-report-heading">
+                <div>
+                  <span class="report-eyebrow">SMART QA PULSE · BASED ON YOUR LOG</span>
+                  <h3 id="smartReportTitle">No defects logged yet</h3>
+                </div>
+                <span class="smart-report-status" id="smartReportStatus">No data</span>
+              </div>
+              <p id="smartReportDetail">Log defects to see release risk and suggested next steps here.</p>
+              <div class="smart-report-facts" id="smartReportFacts" aria-live="polite"></div>
+            </div>
+            <button type="button" class="btn btn-secondary" id="reviewOpenBugsBtn" disabled>Review open bugs</button>
+          </section>
+
+          <div class="report-filters">
+            <label class="sr-only" for="filterSeverity">Filter by severity</label>
+            <select id="filterSeverity">
+              <option value="ALL">All Severities</option>
+              <option value="HIGH_RISK">Critical / High</option>
+              <option value="Critical">Critical</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+            <label class="sr-only" for="filterStatus">Filter by status</label>
+            <select id="filterStatus">
+              <option value="ALL">All Statuses</option>
+              <option value="OPEN">Unresolved</option>
+              <option value="Open">Open</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Retest">Retest</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+            <label class="sr-only" for="filterPlatform">Filter by platform</label>
+            <select id="filterPlatform">
+              <option value="ALL">All Platforms</option>
+              <option value="Android">Android</option>
+              <option value="iOS">iOS</option>
+            </select>
+            <label class="sr-only" for="filterSearch">Search defects</label>
+            <input type="search" id="filterSearch" placeholder="Search Bug ID, title, or screen..." />
+            <span class="report-result-count" id="reportResultCount" aria-live="polite">0 defects</span>
+          </div>
+
+          <div class="report-list" id="reportList">
+            <div class="empty-stage">
+              <div class="empty-stage-icon">📋</div>
+              <h3>No Bugs Logged Yet</h3>
+              <p>Annotate a screenshot in the Editor and submit a bug from the QA Bug Log panel.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Text Input Modal for Canvas Text Tool -->
+  <div class="modal-backdrop" id="textModal" hidden>
+    <div class="modal">
+      <h3>Add Text Annotation</h3>
+      <input type="text" id="canvasTextInput" placeholder="Enter annotation text..." />
+      <label class="text-background-option"><input type="checkbox" id="canvasTextBackground" checked /> Add colored background behind text</label>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="cancelTextBtn">Cancel</button>
+        <button class="btn btn-primary" id="confirmTextBtn">Add Text</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="helpModal" hidden>
+    <section class="modal help-modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="help-header">
+        <div>
+          <h3 id="helpTitle">QA Lens Help</h3>
+          <p>Quick guide to screenshot testing and editing.</p>
+        </div>
+        <button class="btn btn-icon" id="closeHelpBtn" aria-label="Close help">✕</button>
+      </div>
+      <div class="help-sections">
+        <section>
+          <h4>Get started</h4>
+          <p>Drop screenshots or videos into the left panel, paste an image with Ctrl+V, or click to browse. Open a MOV, MP4, or WebM video, seek to a frame, and capture it into Editor &amp; Annotate. Video codec support depends on your browser. Use Save Folder and select D:\Picture LOLC to save exported images there; the browser will ask you to grant folder access. Use Hide Panels in the top bar to expand the workspace. All editing stays in your browser.</p>
+        </section>
+        <section>
+          <h4>Edit and annotate</h4>
+          <p>Choose an annotation tool, then draw on the screenshot. In Select / Move, left-drag annotations to move or resize them. Choose Pan to left-drag the screenshot anywhere. Use the Straighten, Vertical, and Horizontal sliders in Adjustments to correct image alignment. Double-click text to edit it.</p>
+        </section>
+        <section>
+          <h4>Crop and compare</h4>
+          <p>Open Smart Crop Zone to choose a preset or draw a custom crop. Use Open in Editor &amp; Annotate to continue editing the crop. Compare UI supports side-by-side, split-slider, overlay, and visual-diff views. You can swap or clear either screenshot, then hide the compare controls to focus on the result.</p>
+        </section>
+        <section>
+          <h4>Keyboard shortcuts</h4>
+          <ul>
+            <li><kbd>V</kbd>: Select / Move tool in Editor or Compare annotations</li>
+            <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + scroll, <kbd>+</kbd>, or <kbd>-</kbd>: zoom</li>
+            <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd>: undo in the current editor (or Compare annotations)</li>
+            <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Y</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd>: redo in the current editor (or Compare annotations)</li>
+            <li><kbd>Delete</kbd>: remove the selected annotation</li>
+            <li><kbd>Alt</kbd> + <kbd>↑</kbd>/<kbd>↓</kbd>: resize the selected Compare mark or text</li>
+          </ul>
+        </section>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="dismissHelpBtn">Got it</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="videoModal" hidden>
+    <section class="modal video-modal" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
+      <div class="help-header">
+        <div>
+          <h3 id="videoModalTitle">Capture a Video Frame</h3>
+          <p id="videoFileName"></p>
+        </div>
+        <button class="btn btn-icon" id="closeVideoBtn" aria-label="Close video">✕</button>
+      </div>
+      <video id="videoPreview" controls playsinline preload="metadata"></video>
+      <p class="video-status" id="videoStatus">Pause or seek to a frame, then capture it to edit.</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="cancelVideoBtn">Close</button>
+        <button class="btn btn-primary" id="captureVideoFrameBtn" disabled>Capture Frame to Editor</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js?v=25"></script>
+</body>
+</html>
